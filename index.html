@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>心情日記</title>
+<style>
+  :root{
+    --bg:#0f1b22; --card:#1a2b34; --card2:#223845; --text:#eef4f6; --muted:#9db4bd;
+    --accent:#5ec8e6; --accent2:#ffd166; --line:#2c4653; --good:#7bd88f; --bad:#f08a8a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--text);padding:16px;max-width:640px;margin:0 auto}
+  h1{font-size:24px;margin:8px 0 4px}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:16px}
+  .tabs{display:flex;gap:8px;margin-bottom:16px}
+  .tab{flex:1;padding:12px;border-radius:12px;background:var(--card);color:var(--muted);border:1px solid var(--line);font-size:16px;cursor:pointer;text-align:center}
+  .tab.active{background:var(--accent);color:#0b1c24;font-weight:700;border-color:var(--accent)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+  .dateRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .dateRow button{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:18px;cursor:pointer}
+  .dateLabel{font-size:19px;font-weight:700;text-align:center}
+  .dateLabel small{display:block;color:var(--muted);font-size:13px;font-weight:400}
+  .moods{display:flex;gap:8px;margin:16px 0}
+  .mood{flex:1;padding:12px 4px;border-radius:12px;background:var(--card2);border:2px solid transparent;cursor:pointer;text-align:center;color:var(--muted);font-size:14px}
+  .mood .face{font-size:28px;display:block;margin-bottom:4px}
+  .mood.sel{border-color:var(--accent2);color:var(--text);background:#2c4653}
+  textarea{width:100%;min-height:140px;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;line-height:1.6;resize:vertical}
+  textarea:focus{outline:2px solid var(--accent)}
+  .saveBtn{width:100%;padding:14px;border:none;border-radius:12px;background:var(--accent);color:#0b1c24;font-size:17px;font-weight:700;cursor:pointer;margin-top:12px}
+  .savedMsg{text-align:center;color:var(--good);font-size:14px;margin-top:8px;min-height:20px}
+  .entry{border-bottom:1px solid var(--line);padding:12px 0;cursor:pointer}
+  .entry:last-child{border-bottom:none}
+  .entry .d{font-weight:700}
+  .entry .m{margin-left:8px}
+  .entry .t{color:var(--muted);font-size:14px;margin-top:4px;white-space:pre-wrap;word-break:break-word}
+  .empty{color:var(--muted);text-align:center;padding:24px 0}
+  .weekNav{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .weekNav button{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:16px;cursor:pointer}
+  .barRow{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+  .barRow .lbl{width:86px;color:var(--muted)}
+  .bar{flex:1;height:14px;background:var(--card2);border-radius:7px;overflow:hidden}
+  .bar>div{height:100%;background:var(--accent2)}
+  .barRow .n{width:24px;text-align:right}
+  .stat{display:flex;gap:8px;margin-bottom:12px}
+  .stat>div{flex:1;background:var(--card2);border-radius:12px;padding:12px;text-align:center}
+  .stat b{font-size:22px;display:block}
+  .stat span{color:var(--muted);font-size:13px}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<h1>心情日記</h1>
+<div class="sub">每天記下心情與心得，每週回顧一次。</div>
+
+<div class="tabs">
+  <div class="tab active" id="tabToday">今天</div>
+  <div class="tab" id="tabHistory">過去紀錄</div>
+  <div class="tab" id="tabWeek">每週回顧</div>
+</div>
+
+<!-- Today / edit -->
+<div id="viewToday">
+  <div class="card">
+    <div class="dateRow">
+      <button id="prevDay">‹</button>
+      <div class="dateLabel"><span id="dateText"></span><small id="dateSub"></small></div>
+      <button id="nextDay">›</button>
+    </div>
+    <div class="moods" id="moods"></div>
+    <textarea id="note" placeholder="今天的心情與心得…"></textarea>
+    <button class="saveBtn" id="saveBtn">儲存今天的日記</button>
+    <div class="savedMsg" id="savedMsg"></div>
+  </div>
+</div>
+
+<!-- History -->
+<div id="viewHistory" class="hidden">
+  <div class="card"><div id="historyList"></div></div>
+</div>
+
+<!-- Week -->
+<div id="viewWeek" class="hidden">
+  <div class="card">
+    <div class="weekNav">
+      <button id="prevWeek">‹ 上週</button>
+      <div id="weekLabel" style="font-weight:700"></div>
+      <button id="nextWeek">下週 ›</button>
+    </div>
+    <div class="stat">
+      <div><b id="statDays">0</b><span>有紀錄天數</span></div>
+      <div><b id="statAvg">–</b><span>平均心情（1–5）</span></div>
+    </div>
+    <div id="moodBars"></div>
+  </div>
+  <div class="card"><div id="weekList"></div></div>
+</div>
+
+<script>
+const MOODS = [
+  {v:5, face:"😄", label:"很好"},
+  {v:4, face:"🙂", label:"不錯"},
+  {v:3, face:"😐", label:"普通"},
+  {v:2, face:"🙁", label:"低落"},
+  {v:1, face:"😢", label:"很差"}
+];
+const KEY = "mood_diary_v1";
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
+function saveAll(d){ localStorage.setItem(KEY, JSON.stringify(d)); }
+function fmt(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function parse(s){ const p=s.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+const WEEK = ["日","一","二","三","四","五","六"];
+let cur = fmt(new Date());
+let selMood = null;
+
+const moodsEl = document.getElementById("moods");
+MOODS.forEach(m=>{
+  const el=document.createElement("div");
+  el.className="mood"; el.dataset.v=m.v;
+  el.innerHTML='<span class="face">'+m.face+'</span>'+m.label;
+  el.onclick=()=>{ selMood=m.v; renderMoods(); };
+  moodsEl.appendChild(el);
+});
+function renderMoods(){
+  document.querySelectorAll(".mood").forEach(el=>{
+    el.classList.toggle("sel", +el.dataset.v===selMood);
+  });
+}
+function renderDay(){
+  const d=parse(cur), data=load(), e=data[cur];
+  const today=fmt(new Date());
+  document.getElementById("dateText").textContent = (d.getMonth()+1)+" 月 "+d.getDate()+" 日（週"+WEEK[d.getDay()]+"）";
+  document.getElementById("dateSub").textContent = cur===today ? "今天" : d.getFullYear()+" 年";
+  selMood = e ? e.mood : null;
+  document.getElementById("note").value = e ? (e.note||"") : "";
+  document.getElementById("savedMsg").textContent = e ? "這天已有紀錄，可以修改後再儲存" : "";
+  renderMoods();
+}
+document.getElementById("prevDay").onclick=()=>{ const d=parse(cur); d.setDate(d.getDate()-1); cur=fmt(d); renderDay(); };
+document.getElementById("nextDay").onclick=()=>{ const d=parse(cur); d.setDate(d.getDate()+1); cur=fmt(d); renderDay(); };
+document.getElementById("saveBtn").onclick=()=>{
+  const data=load();
+  data[cur]={ mood: selMood, note: document.getElementById("note").value.trim(), updated: new Date().toISOString() };
+  saveAll(data);
+  document.getElementById("savedMsg").textContent="已儲存 ✓";
+  renderHistory(); renderWeek();
+};
+function moodOf(v){ return MOODS.find(m=>m.v===v); }
+function entryHTML(dateStr, e){
+  const d=parse(dateStr), m=e.mood?moodOf(e.mood):null;
+  return '<div class="entry" data-date="'+dateStr+'"><span class="d">'+(d.getMonth()+1)+"/"+d.getDate()+"（週"+WEEK[d.getDay()]+"）</span>"+
+    (m?'<span class="m">'+m.face+" "+m.label+"</span>":"")+
+    (e.note?'<div class="t">'+e.note.replace(/</g,"&lt;")+"</div>":"")+"</div>";
+}
+function bindEntries(container){
+  container.querySelectorAll(".entry").forEach(el=>{
+    el.onclick=()=>{ cur=el.dataset.date; switchTab("Today"); renderDay(); };
+  });
+}
+function renderHistory(){
+  const data=load(), dates=Object.keys(data).sort().reverse();
+  const el=document.getElementById("historyList");
+  el.innerHTML = dates.length ? dates.map(ds=>entryHTML(ds, data[ds])).join("") : '<div class="empty">還沒有紀錄，從今天開始寫吧</div>';
+  bindEntries(el);
+}
+let weekOffset=0;
+function weekStart(d){ const x=new Date(d); const day=(x.getDay()+6)%7; x.setDate(x.getDate()-day); x.setHours(0,0,0,0); return x; }
+function renderWeek(){
+  const data=load();
+  const start=weekStart(new Date()); start.setDate(start.getDate()+weekOffset*7);
+  const days=[]; for(let i=0;i<7;i++){ const d=new Date(start); d.setDate(d.getDate()+i); days.push(fmt(d)); }
+  const end=parse(days[6]);
+  document.getElementById("weekLabel").textContent=(start.getMonth()+1)+"/"+start.getDate()+" – "+(end.getMonth()+1)+"/"+end.getDate();
+  const entries=days.filter(ds=>data[ds]);
+  document.getElementById("statDays").textContent=entries.length;
+  const moods=entries.map(ds=>data[ds].mood).filter(v=>v);
+  document.getElementById("statAvg").textContent = moods.length ? (moods.reduce((a,b)=>a+b,0)/moods.length).toFixed(1) : "–";
+  document.getElementById("moodBars").innerHTML = MOODS.map(m=>{
+    const n=moods.filter(v=>v===m.v).length;
+    const pct=moods.length? Math.round(n/moods.length*100):0;
+    return '<div class="barRow"><span class="lbl">'+m.face+" "+m.label+'</span><div class="bar"><div style="width:'+pct+'%"></div></div><span class="n">'+n+"</span></div>";
+  }).join("");
+  const wl=document.getElementById("weekList");
+  wl.innerHTML = entries.length ? entries.map(ds=>entryHTML(ds, data[ds])).join("") : '<div class="empty">這一週還沒有紀錄</div>';
+  bindEntries(wl);
+}
+document.getElementById("prevWeek").onclick=()=>{ weekOffset--; renderWeek(); };
+document.getElementById("nextWeek").onclick=()=>{ weekOffset++; renderWeek(); };
+function switchTab(name){
+  ["Today","History","Week"].forEach(n=>{
+    document.getElementById("tab"+n).classList.toggle("active", n===name);
+    document.getElementById("view"+n).classList.toggle("hidden", n!==name);
+  });
+}
+document.getElementById("tabToday").onclick=()=>switchTab("Today");
+document.getElementById("tabHistory").onclick=()=>{ switchTab("History"); renderHistory(); };
+document.getElementById("tabWeek").onclick=()=>{ switchTab("Week"); renderWeek(); };
+renderDay(); renderHistory(); renderWeek();
+</script>
+</body>
+</html>
